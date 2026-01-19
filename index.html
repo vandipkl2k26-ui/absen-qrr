@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Absensi QR</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+body { font-family: Arial; text-align:center }
+#reader { width:300px; margin:auto }
+</style>
+</head>
+<body>
+
+<h2>📌 Absensi QR</h2>
+<button onclick="login()">Login Google</button>
+<p id="user"></p>
+
+<div id="reader"></div>
+
+<script>
+// 🔴 GANTI INI DENGAN CONFIG FIREBASE KAMU
+const firebaseConfig = {
+  apiKey: "API_KEY",
+  authDomain: "PROJECT.firebaseapp.com",
+  projectId: "PROJECT_ID"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+let currentUser = null;
+
+function login(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider);
+}
+
+auth.onAuthStateChanged(user=>{
+  if(user){
+    currentUser = user;
+    document.getElementById("user").innerText =
+      "Login: " + user.email;
+    startScan();
+  }
+});
+
+function startScan(){
+  const scanner = new Html5Qrcode("reader");
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 250 },
+    qrText => {
+      db.collection("absensi").add({
+        email: currentUser.email,
+        kodeQR: qrText,
+        waktu: new Date(),
+        status: "HADIR"
+      });
+      alert("✅ Absen berhasil");
+      scanner.stop();
+    }
+  );
+}
+</script>
+
+</body>
+</html>
